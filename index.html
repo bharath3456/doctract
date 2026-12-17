@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocTract | Document Extraction</title>
+<meta name="description" content="DocTract extracts summaries, entities and fields from JSON, Markdown and text files.">
+<style>
+:root{
+  --deep:#0b3d2e;
+  --green:#1a9a5b;
+  --green-dark:#13794a;
+  --mint:#e7f6ee;
+  --mint-2:#cdebdb;
+  --ink:#12261d;
+  --muted:#5a6f64;
+  --line:#d6e8dd;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:inherit;text-decoration:none}
+
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.3rem;color:var(--deep)}
+.brand svg{width:32px;height:32px}
+.brand b{color:var(--green)}
+nav ul{display:flex;gap:28px;list-style:none;font-size:.95rem;color:var(--muted)}
+nav a:hover{color:var(--green)}
+.btn{display:inline-block;border:0;cursor:pointer;font:inherit;font-weight:600;padding:12px 24px;border-radius:10px;background:var(--green);color:#fff;transition:.2s}
+.btn:hover{background:var(--green-dark);transform:translateY(-1px)}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.btn.ghost{background:#fff;color:var(--green-dark);border:1.5px solid var(--green)}
+.btn.ghost:hover{background:var(--mint)}
+.btn.sm{padding:7px 14px;font-size:.84rem;border-radius:8px}
+
+.hero{background:linear-gradient(180deg,var(--mint) 0%,#fff 100%);padding:60px 0 40px;text-align:center}
+.eyebrow{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green-dark);background:#fff;border:1px solid var(--mint-2);padding:6px 12px;border-radius:99px;margin-bottom:18px}
+h1{font-size:clamp(2.1rem,4.6vw,3.2rem);line-height:1.12;color:var(--deep);margin-bottom:16px}
+h1 em{font-style:normal;color:var(--green)}
+.lead{font-size:1.1rem;color:var(--muted);max-width:580px;margin:0 auto}
+.types{display:flex;gap:10px;justify-content:center;margin-top:22px}
+.types span{font-family:Consolas,monospace;font-size:.85rem;color:var(--green-dark);background:#fff;border:1px solid var(--mint-2);padding:4px 12px;border-radius:8px}
+
+.app{padding:8px 0 70px}
+.panel{display:grid;grid-template-columns:420px 1fr;gap:24px}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(19,121,74,.10);overflow:hidden}
+.box h3{font-size:.95rem;color:#fff;background:linear-gradient(90deg,var(--deep),var(--green));padding:14px 20px}
+.body{padding:20px}
+.drop{border:2px dashed var(--mint-2);border-radius:14px;background:var(--mint);padding:30px 16px;text-align:center;cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{border-color:var(--green);background:#dcf2e6}
+.drop svg{width:38px;height:38px;stroke:var(--green);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
+.drop p{color:var(--muted);font-size:.9rem}
+.drop b{color:var(--deep)}
+.file{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 14px;background:var(--mint);border:1px solid var(--mint-2);border-radius:10px;font-size:.9rem}
+.file.on{display:flex}
+.file small{color:var(--muted)}
+.file button{background:none;border:0;color:var(--green-dark);cursor:pointer;font-weight:600}
+label{display:block;font-size:.82rem;font-weight:700;color:var(--deep);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.05em}
+.tasks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.task{font:inherit;font-size:.88rem;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink);transition:.15s}
+.task:hover{border-color:var(--green)}
+.task.on{background:var(--green);border-color:var(--green);color:#fff}
+input[type=text]{width:100%;font:inherit;padding:11px 14px;border:1.5px solid var(--line);border-radius:10px;outline:none}
+input[type=text]:focus{border-color:var(--green)}
+.hint{font-size:.8rem;color:var(--muted);margin-top:6px}
+.run{width:100%;margin-top:22px}
+
+.out-head{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(90deg,var(--deep),var(--green));padding:10px 20px;color:#fff}
+.out-head h3{background:none;padding:0}
+.acts{display:flex;gap:8px}
+.acts .btn{background:#fff;color:var(--green-dark)}
+.acts .btn:hover{background:var(--mint)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line);background:#fafdfb}
+.tag{font-size:.78rem;background:var(--mint);color:var(--green-dark);border:1px solid var(--mint-2);padding:3px 10px;border-radius:99px}
+.result{padding:20px;min-height:380px;max-height:560px;overflow:auto}
+.result pre{font-family:Consolas,monospace;font-size:.88rem;white-space:pre-wrap;word-break:break-word;color:var(--deep)}
+.result .txt{white-space:pre-wrap;font-size:.96rem}
+.empty{height:340px;display:grid;place-items:center;text-align:center;color:var(--muted)}
+.empty b{display:block;color:var(--deep);margin-bottom:4px}
+.err{background:#fdecec;border:1px solid #f4b8b8;color:#8a1f1f;padding:12px 16px;border-radius:10px;font-size:.92rem}
+.spin{width:34px;height:34px;border:4px solid var(--mint-2);border-top-color:var(--green);border-radius:50%;animation:s .8s linear infinite;margin:0 auto 12px}
+@keyframes s{to{transform:rotate(360deg)}}
+
+section.f{background:var(--mint);padding:64px 0}
+.title{text-align:center;margin-bottom:34px}
+.title h2{font-size:1.9rem;color:var(--deep);margin-bottom:6px}
+.title p{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.card{background:#fff;border:1px solid var(--mint-2);border-radius:16px;padding:24px;transition:.2s}
+.card:hover{border-color:var(--green);transform:translateY(-3px);box-shadow:0 12px 30px rgba(26,154,91,.14)}
+.card h3{color:var(--deep);margin-bottom:6px;font-size:1.02rem}
+.card p{color:var(--muted);font-size:.9rem}
+.num{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;margin-bottom:12px}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:.88rem}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+@media(max-width:920px){.panel{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}nav ul{display:none}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="DocTract home">
+      <svg viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#1a9a5b"/><path d="M9 7h10l4 4v14H9z" fill="#fff"/><path d="M19 7v4h4" stroke="#1a9a5b" stroke-width="1.6"/><path d="M12 15h8M12 19h8M12 23h5" stroke="#1a9a5b" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Doc<b>Tract</b></span>
+    </a>
+    <nav><ul><li><a href="#tool">Extract</a></li><li><a href="#how">How it works</a></li></ul></nav>
+    <a class="btn" href="#tool">Try it</a>
+  </div>
+</header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <span class="eyebrow">AI Document Extraction</span>
+    <h1>Turn documents into <em>clean, structured data</em></h1>
+    <p class="lead">Upload a JSON, Markdown or text file. DocTract summarises it, pulls out entities, extracts the fields you name or answers your questions.</p>
+    <div class="types"><span>.json</span><span>.md</span><span>.txt</span></div>
+  </div>
+</div>
+
+<div class="app" id="tool">
+  <div class="wrap panel">
+    <div class="box">
+      <h3>1. Upload and choose</h3>
+      <div class="body">
+        <div class="drop" id="drop">
+          <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>
+          <p><b>Drop a file here</b> or click to browse</p>
+          <p>JSON, Markdown or text, up to 2 MB</p>
+          <input type="file" id="file" accept=".json,.md,.txt" hidden>
+        </div>
+        <div class="file" id="fileInfo"><span id="fileName"></span><button id="clear" type="button">Remove</button></div>
+
+        <label>What to extract</label>
+        <div class="tasks" id="tasks">
+          <button class="task on" data-t="summary" type="button">Summary</button>
+          <button class="task" data-t="entities" type="button">Entities</button>
+          <button class="task" data-t="fields" type="button">Custom fields</button>
+          <button class="task" data-t="ask" type="button">Ask a question</button>
+        </div>
+
+        <div id="extraWrap" style="display:none">
+          <label id="extraLabel"></label>
+          <input type="text" id="extra">
+          <p class="hint" id="extraHint"></p>
+        </div>
+
+        <button class="btn run" id="run" disabled>Extract</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="out-head">
+        <h3>2. Result</h3>
+        <div class="acts">
+          <button class="btn sm" id="copy" style="display:none">Copy</button>
+          <button class="btn sm" id="dl" style="display:none">Download</button>
+        </div>
+      </div>
+      <div class="meta" id="meta" style="display:none"></div>
+      <div class="result" id="result">
+        <div class="empty"><div><b>No result yet</b>Upload a file and press Extract.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="f" id="how">
+  <div class="wrap">
+    <div class="title"><h2>How it works</h2><p>Four modes, one upload.</p></div>
+    <div class="cards">
+      <div class="card"><div class="num">1</div><h3>Summary</h3><p>A short overview and the key points of the document.</p></div>
+      <div class="card"><div class="num">2</div><h3>Entities</h3><p>People, organisations, places, dates, amounts, emails and links as JSON.</p></div>
+      <div class="card"><div class="num">3</div><h3>Custom fields</h3><p>Name the fields you need and get one JSON object back. Missing values return null.</p></div>
+      <div class="card"><div class="num">4</div><h3>Ask a question</h3><p>Get an answer drawn only from the content of your file.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>DocTract. Document extraction for JSON, Markdown and text.</span><span>AI output can contain errors. Check important values against the source.</span></div></footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let file = null, task = "summary", last = null;
+
+const cfg = {
+  summary:{},
+  entities:{},
+  fields:{label:"Fields to extract", ph:"invoice_number, total, due_date", hint:"Separate field names with commas."},
+  ask:{label:"Your question", ph:"What are the main risks mentioned?", hint:"The answer uses only the uploaded document."}
+};
+
+function setFile(f){
+  if (!f) return;
+  const ok = /\.(json|md|txt)$/i.test(f.name);
+  if (!ok) return show('<div class="err">Only .json, .md and .txt files are supported.</div>');
+  file = f;
+  $("fileName").innerHTML = f.name + " <small>(" + (f.size/1024).toFixed(1) + " KB)</small>";
+  $("fileInfo").classList.add("on");
+  $("run").disabled = false;
+}
+function show(html){ $("result").innerHTML = html; }
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => setFile(e.target.files[0]);
+["dragover","dragenter"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(ev => $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => setFile(e.dataTransfer.files[0]));
+$("clear").onclick = () => { file = null; $("file").value = ""; $("fileInfo").classList.remove("on"); $("run").disabled = true; };
+
+document.querySelectorAll(".task").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".task").forEach(x => x.classList.remove("on"));
+  b.classList.add("on");
+  task = b.dataset.t;
+  const c = cfg[task];
+  $("extraWrap").style.display = c.label ? "block" : "none";
+  if (c.label){ $("extraLabel").textContent = c.label; $("extra").placeholder = c.ph; $("extraHint").textContent = c.hint; }
+});
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+$("run").onclick = async () => {
+  if (!file) return;
+  const fd = new FormData();
+  fd.append("file", file); fd.append("task", task); fd.append("extra", $("extra").value);
+  $("run").disabled = true; $("run").textContent = "Extracting...";
+  ["copy","dl"].forEach(i => $(i).style.display = "none"); $("meta").style.display = "none";
+  show('<div class="empty"><div><div class="spin"></div>Reading your document</div></div>');
+  try {
+    const r = await fetch("/api/extract", {method:"POST", body:fd});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Something went wrong");
+    last = d;
+    show(d.is_json ? "<pre>" + esc(d.result) + "</pre>" : '<div class="txt">' + esc(d.result) + "</div>");
+    $("meta").innerHTML = '<span class="tag">' + esc(d.filename) + '</span><span class="tag">' + d.type + '</span><span class="tag">' + d.chars.toLocaleString() + ' characters</span>' + (d.truncated ? '<span class="tag">Truncated to first 120,000 characters</span>' : "");
+    $("meta").style.display = "flex";
+    $("copy").style.display = $("dl").style.display = "inline-block";
+  } catch (e) {
+    show('<div class="err">' + esc(e.message) + "</div>");
+  } finally {
+    $("run").disabled = false; $("run").textContent = "Extract";
+  }
+};
+
+$("copy").onclick = async () => { await navigator.clipboard.writeText(last.result); $("copy").textContent = "Copied"; setTimeout(() => $("copy").textContent = "Copy", 1200); };
+$("dl").onclick = () => {
+  const ext = last.is_json ? "json" : "txt";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([last.result], {type:"text/plain"}));
+  a.download = last.filename.replace(/\.[^.]+$/, "") + "_extract." + ext;
+  a.click();
+};
+</script>
+</body>
+</html>
